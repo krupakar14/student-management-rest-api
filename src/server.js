@@ -9,31 +9,13 @@ const PORT = Number(process.env.PORT) || 3000;
 const useInMemoryDb =
   process.argv.includes('--memory') || process.env.USE_IN_MEMORY_DB === 'true';
 
-const SAMPLE_STUDENTS = [
-  ['CS-2026-001', 'Aarav', 'Sharma', 'aarav.sharma@university.edu', 'Computer Science', 2026, 3.85, 'active'],
-  ['EC-2025-014', 'Priya', 'Nair', 'priya.nair@university.edu', 'Electronics', 2025, 3.72, 'active'],
-  ['DS-2023-008', 'Rohan', 'Verma', 'rohan.verma@university.edu', 'Data Science', 2023, 3.91, 'graduated'],
-];
-
-async function seedInMemoryStudents(targetPool) {
-  for (const params of SAMPLE_STUDENTS) {
-    await targetPool.execute(
-      `INSERT INTO students
-        (roll_number, first_name, last_name, email, department, enrollment_year, gpa, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      params
-    );
-  }
-}
-
 async function startServer() {
   try {
     let app = defaultApp;
     let activePool = pool;
 
     if (useInMemoryDb) {
-      activePool = createInMemoryPool();
-      await seedInMemoryStudents(activePool);
+      activePool = createInMemoryPool({ seed: true });
       const studentController = createStudentController(activePool);
       const studentRouter = createStudentRouter(studentController);
       app = createApp({ studentRouter });

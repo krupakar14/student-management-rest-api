@@ -1,7 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
-import defaultStudentRouter from './routes/studentRoutes.js';
+import { createInMemoryPool } from './config/inMemoryDb.js';
+import { createStudentController } from './controllers/studentController.js';
+import defaultStudentRouter, { createStudentRouter } from './routes/studentRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,4 +40,22 @@ export function createApp({ studentRouter = defaultStudentRouter } = {}) {
   return app;
 }
 
-export default createApp();
+function createDefaultApp() {
+  const hasMySqlConfig = Boolean(
+    process.env.DB_HOST && process.env.DB_USER && process.env.DB_NAME
+  );
+  const useInMemoryFallback =
+    !hasMySqlConfig &&
+    (process.env.VERCEL === '1' || process.env.USE_IN_MEMORY_DB === 'true');
+
+  if (useInMemoryFallback) {
+    const inMemoryPool = createInMemoryPool({ seed: true });
+    const studentController = createStudentController(inMemoryPool);
+    const studentRouter = createStudentRouter(studentController);
+    return createApp({ studentRouter });
+  }
+
+  return createApp();
+}
+
+export default createDefaultApp();

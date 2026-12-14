@@ -1,13 +1,47 @@
+const SAMPLE_STUDENTS = [
+  ['CS-2026-001', 'Aarav', 'Sharma', 'aarav.sharma@university.edu', 'Computer Science', 2026, 3.85, 'active'],
+  ['EC-2025-014', 'Priya', 'Nair', 'priya.nair@university.edu', 'Electronics', 2025, 3.72, 'active'],
+  ['DS-2023-008', 'Rohan', 'Verma', 'rohan.verma@university.edu', 'Data Science', 2023, 3.91, 'graduated'],
+];
+
 /**
  * Minimal in-memory mock of a mysql2/promise Pool supporting the SQL statements
  * used by studentController. Enables running the API locally and executing
  * automated tests without a live MySQL server.
  *
- * @param {{ simulateDbFailure?: boolean }} [options]
+ * @param {{ simulateDbFailure?: boolean, seed?: boolean }} [options]
  */
-export function createInMemoryPool({ simulateDbFailure = false } = {}) {
+export function createInMemoryPool({ simulateDbFailure = false, seed = false } = {}) {
   let nextId = 1;
   const rows = [];
+
+  if (seed) {
+    const now = new Date().toISOString();
+    for (const [
+      roll_number,
+      first_name,
+      last_name,
+      email,
+      department,
+      enrollment_year,
+      gpa,
+      status,
+    ] of SAMPLE_STUDENTS) {
+      rows.push({
+        id: nextId++,
+        roll_number,
+        first_name,
+        last_name,
+        email,
+        department,
+        enrollment_year,
+        gpa,
+        status,
+        created_at: now,
+        updated_at: now,
+      });
+    }
+  }
 
   function throwIfDuplicate(candidate, excludeId = null) {
     if (rows.some((r) => r.id !== excludeId && r.roll_number === candidate.roll_number)) {
