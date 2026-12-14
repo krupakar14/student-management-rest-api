@@ -1,0 +1,26 @@
+{
+  "name": "student-management-rest-api",
+  "version": "1.0.0",
+  "description": "Week 3 — Student Management REST API built with Node.js, Express.js, and MySQL",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:memory": "node src/server.js --memory",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "nodejs",
+    "express",
+    "mysql",
+    "rest-api",
+    "crud"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mysql2": "^3.14.0"
+  }
+}

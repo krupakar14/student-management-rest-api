@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Management REST API</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --panel-border: #334155;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-hover: #0ea5e9;
+        --success: #22c55e;
+        --danger: #ef4444;
+        --warning: #f59e0b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+      .container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px 16px 48px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--panel-border);
+      }
+      h1 { margin: 0; font-size: 1.5rem; }
+      .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        font-size: 0.85rem;
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .dot.ok { background: var(--success); }
+      .dot.err { background: var(--danger); }
+      .grid {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .grid { grid-template-columns: 1fr; }
+      }
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 12px;
+        padding: 18px;
+      }
+      .card h2 {
+        margin: 0 0 14px;
+        font-size: 1.05rem;
+      }
+      label {
+        display: block;
+        font-size: 0.82rem;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      input, select {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--panel-border);
+        background: #0f172a;
+        color: var(--text);
+        font-size: 0.9rem;
+        margin-bottom: 10px;
+      }
+      .row2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        border-radius: 8px;
+        padding: 9px 14px;
+        font-size: 0.88rem;
+        font-weight: 600;
+      }
+      .btn-primary { background: var(--accent); color: #082f49; }
+      .btn-primary:hover { background: var(--accent-hover); }
+      .btn-secondary { background: #334155; color: var(--text); }
+      .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+      .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 14px;
+        align-items: center;
+      }
+      .toolbar input, .toolbar select {
+        width: auto;
+        min-width: 150px;
+        margin-bottom: 0;
+      }
+      .table-wrap { overflow-x: auto; }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+      }
+      th, td {
+        text-align: left;
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--panel-border);
+        white-space: nowrap;
+      }
+      th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+      .status-pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      .status-active { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+      .status-inactive { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+      .status-graduated { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+      .msg {
+        margin-top: 10px;
+        font-size: 0.85rem;
+        min-height: 20px;
+      }
+      .msg.ok { color: #86efac; }
+      .msg.err { color: #fca5a5; }
+      .endpoints {
+        margin-top: 18px;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .endpoints a { color: var(--accent); text-decoration: none; }
+      .endpoints a:hover { text-decoration: underline; }
+      code {
+        background: #0f172a;
+        padding: 2px 6px;
+        border-radius: 5px;
+        color: #e2e8f0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <h1>Student Management REST API</h1>
+          <div class="subtitle">
+            Live local workspace &mdash; <code>/api/students</code> &amp; <code>/health</code>
+          </div>
+        </div>
+        <div class="badge">
+          <span id="healthDot" class="dot"></span>
+          <span id="healthText">Checking server...</span>
+        </div>
+      </header>
+
+      <div class="grid">
+        <section class="card">
+          <h2 id="formTitle">Register Student</h2>
+          <form id="studentForm">
+            <input type="hidden" id="editingId" />
+            <label for="roll_number">Roll Number</label>
+            <input id="roll_number" placeholder="CS-2026-004" required />
+
+            <div class="row2">
+              <div>
+                <label for="first_name">First Name</label>
+                <input id="first_name" placeholder="Aarav" required />
+              </div>
+              <div>
+                <label for="last_name">Last Name</label>
+                <input id="last_name" placeholder="Sharma" required />
+              </div>
+            </div>
+
+            <label for="email">Email</label>
+            <input id="email" type="email" placeholder="aarav@university.edu" required />
+
+            <label for="department">Department</label>
+            <input id="department" placeholder="Computer Science" required />
+
+            <div class="row2">
+              <div>
+                <label for="enrollment_year">Enrollment Year</label>
+                <input id="enrollment_year" type="number" value="2026" min="1950" max="2027" required />
+              </div>
+              <div>
+                <label for="gpa">GPA (0.00 - 4.00)</label>
+                <input id="gpa" type="number" step="0.01" min="0" max="4" placeholder="3.85" />
+              </div>
+            </div>
+
+            <label for="status">Status</label>
+            <select id="status">
+              <option value="active">active</option>
+              <option value="inactive">inactive</option>
+              <option value="graduated">graduated</option>
+            </select>
+
+            <div style="display:flex; gap:8px; margin-top:6px;">
+              <button type="submit" class="btn-primary" id="submitBtn">Save Student</button>
+              <button type="button" class="btn-secondary" id="cancelEditBtn" style="display:none;">Cancel</button>
+            </div>
+            <div id="formMsg" class="msg"></div>
+          </form>
+
+          <div class="endpoints">
+            Quick JSON links:
+            <a href="/health" target="_blank">/health</a> &bull;
+            <a href="/api/students" target="_blank">/api/students</a>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="toolbar">
+            <h2 style="margin:0; margin-right:auto;">Students (<span id="studentCount">0</span>)</h2>
+            <input id="filterDept" placeholder="Filter department..." />
+            <select id="filterStatus">
+              <option value="">All statuses</option>
+              <option value="active">active</option>
+              <option value="inactive">inactive</option>
+              <option value="graduated">graduated</option>
+            </select>
+            <button type="button" class="btn-secondary" id="refreshBtn">Refresh</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Roll No</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Department</th>
+                  <th>Year</th>
+                  <th>GPA</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const els = {
+        healthDot: document.getElementById('healthDot'),
+        healthText: document.getElementById('healthText'),
+        form: document.getElementById('studentForm'),
+        formTitle: document.getElementById('formTitle'),
+        editingId: document.getElementById('editingId'),
+        submitBtn: document.getElementById('submitBtn'),
+        cancelEditBtn: document.getElementById('cancelEditBtn'),
+        formMsg: document.getElementById('formMsg'),
+        studentCount: document.getElementById('studentCount'),
+        studentsBody: document.getElementById('studentsBody'),
+        filterDept: document.getElementById('filterDept'),
+        filterStatus: document.getElementById('filterStatus'),
+        refreshBtn: document.getElementById('refreshBtn'),
+      };
+
+      function showMessage(text, isError = false) {
+        els.formMsg.textContent = text;
+        els.formMsg.className = `msg ${isError ? 'err' : 'ok'}`;
+      }
+
+      async function checkHealth() {
+        try {
+          const res = await fetch('/health');
+          const data = await res.json();
+          if (res.ok && data.success) {
+            els.healthDot.className = 'dot ok';
+            els.healthText.textContent = 'API Online (200 OK)';
+            return;
+          }
+          throw new Error('Unhealthy');
+        } catch {
+          els.healthDot.className = 'dot err';
+          els.healthText.textContent = 'API Offline';
+        }
+      }
+
+      function createCell(text) {
+        const td = document.createElement('td');
+        td.textContent = text ?? '';
+        return td;
+      }
+
+      async function loadStudents() {
+        const params = new URLSearchParams();
+        if (els.filterDept.value.trim()) params.set('department', els.filterDept.value.trim());
+        if (els.filterStatus.value) params.set('status', els.filterStatus.value);
+        const query = params.toString() ? `?${params.toString()}` : '';
+
+        const res = await fetch(`/api/students${query}`);
+        const payload = await res.json();
+        const students = payload.data || [];
+        els.studentCount.textContent = String(students.length);
+        els.studentsBody.replaceChildren();
+
+        if (students.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 9;
+          td.textContent = 'No students found.';
+          td.style.color = '#94a3b8';
+          tr.appendChild(td);
+          els.studentsBody.appendChild(tr);
+          return;
+        }
+
+        for (const s of students) {
+          const tr = document.createElement('tr');
+          tr.appendChild(createCell(String(s.id)));
+          tr.appendChild(createCell(s.roll_number));
+          tr.appendChild(createCell(`${s.first_name} ${s.last_name}`));
+          tr.appendChild(createCell(s.email));
+          tr.appendChild(createCell(s.department));
+          tr.appendChild(createCell(String(s.enrollment_year)));
+          tr.appendChild(createCell(s.gpa === null || s.gpa === undefined ? '—' : String(s.gpa)));
+
+          const statusTd = document.createElement('td');
+          const pill = document.createElement('span');
+          pill.className = `status-pill status-${s.status}`;
+          pill.textContent = s.status;
+          statusTd.appendChild(pill);
+          tr.appendChild(statusTd);
+
+          const actionsTd = document.createElement('td');
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn-secondary btn-sm';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', () => startEdit(s));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn-danger btn-sm';
+          delBtn.style.marginLeft = '6px';
+          delBtn.textContent = 'Delete';
+          delBtn.addEventListener('click', () => deleteStudent(s.id));
+
+          actionsTd.appendChild(editBtn);
+          actionsTd.appendChild(delBtn);
+          tr.appendChild(actionsTd);
+          els.studentsBody.appendChild(tr);
+        }
+      }
+
+      function startEdit(s) {
+        els.editingId.value = String(s.id);
+        els.formTitle.textContent = `Edit Student #${s.id}`;
+        els.submitBtn.textContent = 'Update Student';
+        els.cancelEditBtn.style.display = 'inline-block';
+        document.getElementById('roll_number').value = s.roll_number;
+        document.getElementById('first_name').value = s.first_name;
+        document.getElementById('last_name').value = s.last_name;
+        document.getElementById('email').value = s.email;
+        document.getElementById('department').value = s.department;
+        document.getElementById('enrollment_year').value = s.enrollment_year;
+        document.getElementById('gpa').value = s.gpa ?? '';
+        document.getElementById('status').value = s.status;
+        showMessage('');
+      }
+
+      function resetForm() {
+        els.form.reset();
+        els.editingId.value = '';
+        els.formTitle.textContent = 'Register Student';
+        els.submitBtn.textContent = 'Save Student';
+        els.cancelEditBtn.style.display = 'none';
+        document.getElementById('enrollment_year').value = '2026';
+      }
+
+      async function deleteStudent(id) {
+        const res = await fetch(`/api/students/${id}`, { method: 'DELETE' });
+        const payload = await res.json();
+        if (!res.ok) {
+          showMessage(payload.error?.message || 'Delete failed.', true);
+          return;
+        }
+        showMessage(payload.message || 'Deleted.');
+        if (els.editingId.value === String(id)) resetForm();
+        await loadStudents();
+      }
+
+      els.form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = els.editingId.value;
+        const gpaRaw = document.getElementById('gpa').value.trim();
+        const body = {
+          roll_number: document.getElementById('roll_number').value,
+          first_name: document.getElementById('first_name').value,
+          last_name: document.getElementById('last_name').value,
+          email: document.getElementById('email').value,
+          department: document.getElementById('department').value,
+          enrollment_year: Number(document.getElementById('enrollment_year').value),
+          gpa: gpaRaw === '' ? null : Number(gpaRaw),
+          status: document.getElementById('status').value,
+        };
+
+        const res = await fetch(id ? `/api/students/${id}` : '/api/students', {
+          method: id ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const payload = await res.json();
+        if (!res.ok) {
+          const detail = payload.error?.details?.[0]?.message;
+          showMessage(detail || payload.error?.message || 'Request failed.', true);
+          return;
+        }
+
+        showMessage(payload.message || 'Saved.');
+        resetForm();
+        await loadStudents();
+      });
+
+      els.cancelEditBtn.addEventListener('click', () => {
+        resetForm();
+        showMessage('');
+      });
+      els.refreshBtn.addEventListener('click', loadStudents);
+      els.filterDept.addEventListener('input', loadStudents);
+      els.filterStatus.addEventListener('change', loadStudents);
+
+      checkHealth();
+      loadStudents();
+    </script>
+  </body>
+</html>

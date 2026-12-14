@@ -1,0 +1,41 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import defaultStudentRouter from './routes/studentRoutes.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.resolve(__dirname, '../public');
+
+/**
+ * Creates and configures the Express application instance.
+ */
+export function createApp({ studentRouter = defaultStudentRouter } = {}) {
+  const app = express();
+
+  // Parse incoming JSON bodies and enforce a modest size limit
+  app.use(express.json({ limit: '10kb' }));
+
+  // Serve web dashboard on GET /
+  app.use(express.static(publicDir));
+
+  // Health-check endpoint for uptime monitoring and quick smoke tests
+  app.get('/health', (_req, res) => {
+    res.status(200).json({
+      success: true,
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Student resource routes
+  app.use('/api/students', studentRouter);
+
+  // Unmatched routes -> 404, then centralized error handler
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
+
+export default createApp();
